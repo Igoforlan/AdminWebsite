@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin Panel - Streaming</title>
+    <link rel="stylesheet" href="style.css">
+    <script src="https://cdn.socket.io/4.0.0/socket.io.min.js"></script>
+    <script async defer src="https://maps.googleapis.com/maps/api/js?key=YOUR_API_KEY"></script>
+</head>
+<body>
+    
+    <script>
+        if (localStorage.getItem('adminLoggedIn') !== 'true') window.location.href = 'admin-login.html';
+    </script>
+    <h1>Admin Panel - Streaming Live</h1>
+    <p>Lihat stream real-time dari user.</p>
+    
+    <button id="logoutBtn">Logout</button>
+    
+    <div id="remoteStreamContainer">
+        <h3>Video Live:</h3>
+        <video id="remoteVideo" autoplay></video>
+        <h3>Audio Live:</h3>
+        <audio id="remoteAudio" autoplay></audio>
+    </div>
+    
+    <div id="map" style="height: 400px; width: 100%;"></div>
+    
+    <script>
+        const socket = io();
+        let map;
+        
+        // Inisialisasi Maps
+        function initMap() {
+            map = new google.maps.Map(document.getElementById('map'), {
+                center: { lat: -6.2, lng: 106.816666 }, // Default Jakarta
+                zoom: 10
+            });
+        }
+        window.onload = initMap;
+        
+        // Terima stream dari user
+        socket.on('stream', (data) => {
+            const blob = new Blob([data], { type: 'video/webm' });
+            const url = URL.createObjectURL(blob);
+            document.getElementById('remoteVideo').src = url;
+            document.getElementById('remoteAudio').src = url; // Audio dari stream yang sama
+        });
+        
+        // Terima lokasi dan tampilkan di maps
+        socket.on('location', (data) => {
+            const marker = new google.maps.Marker({
+                position: { lat: data.lat, lng: data.lon },
+                map: map,
+                title: 'Lokasi User'
+            });
+            map.setCenter({ lat: data.lat, lng: data.lon });
+        });
+        
+        document.getElementById('logoutBtn').addEventListener('click', () => {
+            localStorage.removeItem('adminLoggedIn');
+            window.location.href = 'index.html';
+        });
+    </script>
+</body>
+</html>

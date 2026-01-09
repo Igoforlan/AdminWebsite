@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Register User</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <div class="login-container">
+        <h1>Register User</h1>
+        <form id="registerForm">
+            <input type="text" id="username" placeholder="Username" required>
+            <input type="password" id="password" placeholder="Password" required>
+            <input type="email" id="email" placeholder="Email" required>
+            <button type="submit">Register</button>
+        </form>
+        <p id="message"></p>
+        <a href="user-login.html">Sudah punya akun? Login di sini</a>
+    </div>
+    <script>
+        document.getElementById('registerForm').addEventListener('submit', function(e) {
+            e.preventDefault();
+            const username = document.getElementById('username').value;
+            const password = document.getElementById('password').value;
+            const email = document.getElementById('email').value;
+            
+            // Simpan di localStorage (sederhana)
+            const users = JSON.parse(localStorage.getItem('users')) || [];
+            if (users.find(u => u.username === username)) {
+                document.getElementById('message').innerText = 'Username sudah ada!';
+                return;
+            }
+            users.push({ username, password, email });
+            localStorage.setItem('users', JSON.stringify(users));
+            document.getElementById('message').innerText = 'Registrasi berhasil! Silakan login.';
+            setTimeout(() => window.location.href = 'user-login.html', 2000);
+        });
+    </script>
+</body>
+</html>

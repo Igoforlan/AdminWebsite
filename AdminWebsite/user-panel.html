@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>User Panel - Streaming</title>
+    <link rel="stylesheet" href="style.css">
+    <script src="https://cdn.socket.io/4.0.0/socket.io.min.js"></script>
+</head>
+<body>
+    <script>
+        const user = localStorage.getItem('userLoggedIn');
+        if (!user) window.location.href = 'user-login.html';
+    </script>
+    <h1>User Panel - Streaming Live</h1>
+    <p>Selamat datang, <span id="userName"></span>! Klik tombol untuk mulai stream.</p>
+    
+    <button id="startStreamBtn">Mulai Stream (Kamera & Mikrofon)</button>
+    <button id="shareLocationBtn">Bagikan Lokasi</button>
+    <button id="logoutBtn">Logout</button>
+    
+    <div id="streamContainer" style="display: none;">
+        <h3>Stream Anda:</h3>
+        <video id="localVideo" autoplay muted></video>
+    </div>
+    
+    <script>
+        document.getElementById('userName').innerText = user;
+        const socket = io();
+        let localStream;
+        
+        document.getElementById('startStreamBtn').addEventListener('click', async () => {
+            try {
+                localStream = await navigator.mediaDevices.getUserMedia({ video: true, audio: true });
+                document.getElementById('localVideo').srcObject = localStream;
+                document.getElementById('streamContainer').style.display = 'block';
+                
+                // Kirim stream ke server
+                const mediaRecorder = new MediaRecorder(localStream);
+                mediaRecorder.ondataavailable = (event) => {
+                    if (event.data.size > 0) {
+                        socket.emit('stream', event.data);
+                    }
+                };
+                mediaRecorder.start(100); // Kirim setiap 100ms
+                alert('Streaming dimulai! Admin bisa melihat.');
+            } catch (error) {
+                alert('Izin ditolak: ' + error.message);
+            }
+        });
+        
+        document.getElementById('shareLocationBtn').addEventListener('click', () => {
+            if (navigator.geolocation) {
+                navigator.geolocation.watchPosition((position) => {
+                    const data = { lat: position.coords.latitude, lon: position.coords.longitude };
+                    socket.emit('location', data);
+                    alert('Lokasi dibagikan ke admin.');
+                });
+            }
+        });
+        
+        document.getElementById('logoutBtn').addEventListener('click', () => {
+            if (localStream) localStream.getTracks().forEach(track => track.stop());
+            localStorage.removeItem('userLoggedIn');
+            window.location.href = 'index.html';
+        });
+    </script>
+</body>
+</html>
